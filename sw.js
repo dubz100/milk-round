@@ -1,5 +1,5 @@
 // Keeps the whole app on the phone, so it opens instantly and works with no signal.
-const VERSION = '2026.12.31-0bcfe9f';
+const VERSION = '2026.12.31-1b9d338';
 const FILES = ["./", "app.css", "data/core.json", "data/library.json", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon.svg", "js/app.js", "js/engine.js", "js/store.js", "manifest.webmanifest", "vendor/ts-fsrs.LICENSE.txt", "vendor/ts-fsrs.mjs"];
 
 self.addEventListener('install', e => e.waitUntil(
