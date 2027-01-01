@@ -100,7 +100,7 @@ export function roundsToday(s, data, now) {
 export const levelDue = (s, data, now) => !!nextLevel(s, data) && (today(s, now).levels || 0) < s.settings.levels && dueList(s, now, data.has).length <= BACKLOG;
 
 // A run that still matches its level, in case an update has changed it.
-const fits = (r, data) => r.cards.every(data.has) && (r.kind === 'round' || !!data.levels.find(l => l.id === r.id)?.cards.every(c => r.cards.includes(c)));
+export const fits = (r, data) => r.cards.every(data.has) && (r.kind === 'round' || !!data.levels.find(l => l.id === r.id)?.cards.every(c => r.cards.includes(c)));
 
 // What opens by itself: whatever is unfinished, then today's level, then a round. Null when the day is done.
 export function autoStart(s, data, now) {

@@ -38,6 +38,7 @@ async function boot() {
     levels, order: levels.filter(l => !l.check).flatMap(l => l.cards), domains: core.domains, q: qs, has: id => home.has(id),
     domainOf: id => (qs.get(id)?.d || cards.get(id).d[0]).split('.')[0],
   };
+  if (S.run && !E.fits(S.run, data)) S.run = null;      // an update has moved or changed what was under way; the answers are safe
   addEventListener('hashchange', render);
   document.addEventListener('touchstart', () => {}, { passive: true });      // without a touch listener, iPhones never show a button being pressed
   document.addEventListener('click', onClick);
@@ -241,11 +242,12 @@ function endView(e) {
   if (e.kind === 'level' && lv.check && e.of) {
     const street = streets.find(s => s.levels.includes(lv)), whole = street.levels.every(l => E.isDone(S, l));
     scene = door(street.i, lv.family.door); over = letter(lv.family);
-    title = whole ? `${street.name} complete` : `You helped ${lv.name}`; onward = whole && streets[street.i + 1];
+    title = whole ? `${street.name} complete` : `You helped ${lv.name}`; onward = whole && nx && streets.find(s => s.levels.includes(nx));
     line = `${levelLine({ ...e, best: false }, '', 'cases')}${onward ? ` Next stop: ${onward.name}.` : ''}`;
   } else if (e.kind === 'level') {
-    const street = streets.find(s => s.levels.includes(lv)); scene = delivered(CAP[lv.domain]); title = `${lv.name} delivered`; line = e.of ? levelLine(e, subjectOf(lv)) : '';
-    chips.push(`${street.name}: ${street.levels.filter(l => E.isDone(S, l)).length} of ${street.levels.length}`);
+    const street = streets.find(s => s.levels.includes(lv)), n = street.levels.filter(l => E.isDone(S, l)).length, whole = n === street.levels.length; onward = whole && nx && streets.find(s => s.levels.includes(nx));      // whole: the family was visited early
+    scene = delivered(CAP[lv.domain]); title = `${lv.name} delivered`; line = `${e.of ? levelLine(e, subjectOf(lv)) : ''}${onward ? ` Next stop: ${onward.name}.` : ''}`;
+    chips.push(whole ? `${street.name} complete` : `${street.name}: ${n} of ${street.levels.length}`);
   } else if (e.kind === 'practice') { scene = lv.check ? door(streets.find(s => s.levels.includes(lv)).i, lv.family.door) : toppedUp(now.getHours()); title = lv.check ? `Another visit to ${lv.name}` : `${lv.name}, practised`; line = roundLine({ ...e, gap: 0 }); }
   else { scene = toppedUp(now.getHours()); title = rounds.left || levelDue ? 'Topped up' : 'All done for today'; line = roundLine(e); }
   // Asked once, at the end of one level. After that it lives in Progress.
@@ -323,7 +325,7 @@ function levelPage(id) {
   const lv = levelBy(id); if (!lv) { location.hash = '#/journey'; return; }
   const n = E.metIn(S, lv), whole = n === lv.cards.length, full = Math.round(100 * E.levelRecall(S, lv, new Date())); lastLevel = id;
   const head = `<a class="back" href="#/journey">‹ My journey</a>
-    <div class="box"><div class="won">${lv.check ? house(whole) : bottle(full / 100, CAP[lv.domain])}<div><h1>${h(lv.name)}</h1><p class="muted">${h(lv.about)}</p></div></div>${lv.check && !whole ? `<p>${h(lv.family.intro)}</p>` : ''}
+    <div class="box"><div class="won">${lv.check ? house(whole) : bottle(full / 100, CAP[lv.domain])}<div><h1>${h(lv.name)}</h1><p class="muted">${h(lv.about)}</p></div></div>${lv.check && !whole ? `<p>${h(lv.family.intro)}</p>${streets.find(s => s.levels.includes(lv)).levels.every(l => l.check || E.isDone(S, l)) ? '' : '<p class="small muted">Their cases use what you learn on this street, so they’re best left until last.</p>'}` : ''}
     <p>${whole ? `Done. You’d remember about ${full}% of it today.` : `${plural(lv.cards.length, 'question')}, about ${lv.check ? caseMins(lv.cards.length) : Math.max(2, Math.round(lv.cards.length * .55))} minutes.${n ? ` You’ve met ${n} already.` : ''}`}</p>
     ${whole ? `<button class="btn go" data-act="practise" data-id="${lv.id}">${lv.check ? 'Visit again' : 'Practise it again'}</button>` : `<button class="btn go" data-act="start" data-id="${lv.id}">${n ? 'Carry on' : lv.check ? 'Visit' : 'Start'}</button>`}</div>`;
   if (lv.check) return `${head}${whole ? `<h2>Their note</h2>${letter(lv.family, '')}<h2>The cases</h2><ul class="list">${lv.cards.map(c => `<li><div class="row"><span class="grow">${h(data.q.get(c).s)}</span></div></li>`).join('')}</ul>` : ''}`;
@@ -568,6 +570,7 @@ async function restore(text) {
   if (!confirm(`Restore the backup from ${niceDate(new Date(b.saved))}? It has ${plural(n, 'card')}. It replaces the ${plural(mine, 'card')} on this phone.`)) return render();
   E.applyMoves(b.state, core.moved);
   try { if (saving) await store.replaceAll(b.state); } catch { return toast('The restore didn’t save. Nothing was changed.', 6000); }
+  if (b.state.run && !E.fits(b.state.run, data)) b.state.run = null;
   S = b.state; cur = null; lastUndo = null; ended = null; render(); toast(`Restored ${plural(n, 'card')}.`);
 }
 let toastTimer;
