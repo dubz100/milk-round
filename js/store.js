@@ -1,5 +1,5 @@
 // Saves progress on the phone (IndexedDB). Every answer is written before the next card appears.
-const NAME = 'ibclc-study', KEYS = ['days', 'settings', 'stars', 'flags', 'again', 'bonus', 'level', 'practice', 'count', 'lastBackup', 'started'];
+const NAME = 'ibclc-study', KEYS = ['days', 'settings', 'stars', 'flags', 'again', 'run', 'results', 'rest', 'plan', 'asked', 'sound', 'reads', 'weeks', 'count', 'lastBackup', 'started'];
 let db = null;
 
 const done = tx => new Promise((ok, no) => { tx.oncomplete = () => ok(); tx.onerror = tx.onabort = () => no(tx.error || new Error('Could not save')); });
